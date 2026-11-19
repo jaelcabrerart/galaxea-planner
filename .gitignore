@@ -229,14 +229,21 @@ __marimo__/
 
 # Datasets (se bajan con script desde HuggingFace, no se versionan)
 data/raw/
-data/processed/
 data/samples/
+# Processed data: ignorar los PNGs pesados, pero commitear el manifiesto parquet
+data/processed/frames/
+data/processed/*.png
+
+
 data/interim/
 *.parquet
 *.arrow
 *.h5
 *.hdf5
 *.tfrecord
+
+# Excepciones: el manifiesto del pipeline sí se commitea
+!data/processed/pairs.parquet
 
 # Checkpoints del modelo (pesos entrenados)
 checkpoints/
