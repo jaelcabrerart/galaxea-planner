@@ -221,3 +221,57 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+
+# =============================================
+# Proyecto Galaxea Planner - específico de ML
+# =============================================
+
+# Datasets (se bajan con script desde HuggingFace, no se versionan)
+data/raw/
+data/processed/
+data/samples/
+data/interim/
+*.parquet
+*.arrow
+*.h5
+*.hdf5
+*.tfrecord
+
+# Checkpoints del modelo (pesos entrenados)
+checkpoints/
+adapters/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+
+# Cache de Hugging Face
+.cache/
+hf_cache/
+.huggingface/
+
+# Logs de entrenamiento y monitoreo
+wandb/
+runs/
+logs/
+outputs/
+mlruns/
+lightning_logs/
+
+# Archivos de sistema
+.DS_Store
+Thumbs.db
+
+# Imágenes y videos pesados
+*.mp4
+*.avi
+*.mov
+*.webm
+
+# Credenciales explícitas (refuerzo, además de .env)
+*.token
+*.key
+tokens.txt
+credentials.json
