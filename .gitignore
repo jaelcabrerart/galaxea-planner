@@ -282,3 +282,8 @@ Thumbs.db
 *.key
 tokens.txt
 credentials.json
+
+# Archivos generados por src/data/prepare_for_training.py
+# Se regeneran localmente o se bajan de HF Hub con rutas resueltas
+# a cada entorno.
+data/processed/*.jsonl
