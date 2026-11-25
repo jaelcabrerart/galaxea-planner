@@ -68,7 +68,7 @@ SYSTEM_PROMPT: str = (
 
 
 def build_message(
-    image_path: Path,
+    image_path_str: str,
     instruction: str,
     prompt: str,
 ) -> dict[str, Any]:
@@ -80,7 +80,8 @@ def build_message(
       - assistant: la instruccion de alto nivel (ground truth).
 
     Args:
-        image_path: ruta al PNG del frame (sera convertida a absoluta).
+        image_path_str: ruta al PNG ya formateada como string (absoluta
+            o relativa segun el modo, decidido por build_pair).
         instruction: respuesta ground truth, en ingles.
         prompt: pregunta del usuario (PROMPT_EN o PROMPT_ES).
 
@@ -98,7 +99,7 @@ def build_message(
             {
                 "role": "user",
                 "content": [
-                    {"type": "image", "image": str(image_path.resolve())},
+                    {"type": "image", "image": image_path_str},
                     {"type": "text", "text": prompt},
                 ],
             },
@@ -111,8 +112,7 @@ def build_message(
         ]
     }
 
-
-def build_pair(row: pd.Series) -> list[dict[str, Any]]:
+def build_pair(row: pd.Series, relative_paths: bool = False) -> list[dict[str, Any]]:
     """A partir de una fila del parquet, construye los DOS ejemplos bilingues.
 
     Mismo frame y misma respuesta, distinto prompt (ingles vs espanol).
@@ -122,18 +122,25 @@ def build_pair(row: pd.Series) -> list[dict[str, Any]]:
     Args:
         row: una fila del DataFrame cargado desde pairs.parquet.
             Columnas requeridas: 'frame_path', 'primary_instruction'.
+        relative_paths: si True, usa la ruta relativa tal como esta
+            en el parquet ('frames/.../ep_000.png'); si False, la
+            resuelve a absoluta contra FRAMES_BASE_DIR y el CWD.
+            Modo relativo es para distribucion en HF Hub.
 
     Returns:
         Lista con dos dicts (uno por idioma), en el mismo formato que
         devuelve build_message.
     """
-    image_path = FRAMES_BASE_DIR / row["frame_path"]
+    if relative_paths:
+        image_path_str = str(row["frame_path"])
+    else:
+        image_path_str = str((FRAMES_BASE_DIR / row["frame_path"]).resolve())
+
     instruction = str(row["primary_instruction"])
     return [
-        build_message(image_path, instruction, PROMPT_EN),
-        build_message(image_path, instruction, PROMPT_ES),
+        build_message(image_path_str, instruction, PROMPT_EN),
+        build_message(image_path_str, instruction, PROMPT_ES),
     ]
-
 
 # ---------------------------------------------------------------------------
 # Procesamiento por split y escritura de JSONL
@@ -165,6 +172,7 @@ def process_split(
     out_dir: Path,
     out_filename: str,
     dry_run: bool,
+    relative_paths: bool = False,
 ) -> tuple[int, int]:
     """Procesa un split del DataFrame y escribe su JSONL correspondiente.
 
@@ -178,6 +186,7 @@ def process_split(
         out_dir: directorio de salida.
         out_filename: nombre del archivo (p.ej. 'train.jsonl').
         dry_run: si True, no escribe nada, solo reporta conteos.
+        relative_paths: ver build_pair. Default False (absolutas).
 
     Returns:
         Tupla (n_filas, n_ejemplos). Por diseno n_ejemplos == 2 * n_filas.
@@ -187,7 +196,7 @@ def process_split(
 
     examples: list[dict[str, Any]] = []
     for _, row in subset.iterrows():
-        examples.extend(build_pair(row))
+        examples.extend(build_pair(row, relative_paths=relative_paths))
 
     n_examples = len(examples)
 
@@ -205,7 +214,6 @@ def process_split(
         )
 
     return n_rows, n_examples
-
 
 # ---------------------------------------------------------------------------
 # CLI y punto de entrada
@@ -236,6 +244,16 @@ def parse_args() -> argparse.Namespace:
         "--dry-run",
         action="store_true",
         help="Solo cuenta filas y ejemplos; no escribe archivos.",
+    )
+    parser.add_argument(
+        "--relative-paths",
+        action="store_true",
+        help=(
+            "Escribe rutas de imagen relativas al parquet (ej. "
+            "'frames/.../ep_000.png') en lugar de absolutas. Usar "
+            "cuando el JSONL vaya a distribuirse en HF Hub o montarse "
+            "en otro entorno (Colab) donde las rutas absolutas no sirven."
+        ),
     )
     return parser.parse_args()
 
@@ -277,10 +295,12 @@ def main() -> int:
     mode = "dry-run" if args.dry_run else "escritura"
     print(f"\nGenerando ejemplos (modo {mode}):")
     train_rows, train_examples = process_split(
-        df, SPLIT_TRAIN, args.out_dir, TRAIN_FILENAME, args.dry_run
+        df, SPLIT_TRAIN, args.out_dir, TRAIN_FILENAME, args.dry_run,
+        relative_paths=args.relative_paths,
     )
     val_rows, val_examples = process_split(
-        df, SPLIT_VAL, args.out_dir, VAL_FILENAME, args.dry_run
+        df, SPLIT_VAL, args.out_dir, VAL_FILENAME, args.dry_run,
+        relative_paths=args.relative_paths,
     )
 
     # 5. Resumen total.
