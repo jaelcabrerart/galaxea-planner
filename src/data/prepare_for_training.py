@@ -51,6 +51,17 @@ SPLIT_VAL: str = "val"
 # Las rutas en el parquet son relativas a este directorio.
 FRAMES_BASE_DIR: Path = Path("data/processed")
 
+
+# System prompt fijo que orienta al modelo al dominio robotico.
+# Se inserta como primer turno 'system' en cada ejemplo de training.
+SYSTEM_PROMPT: str = (
+    "You are a task planner for a Galaxea R1 Lite dual-arm humanoid "
+    "robot. Given an image of the current scene, respond with one "
+    "concise actionable instruction specifying the object, the action, "
+    "and which hand (or both hands) to use."
+)
+
+
 # ---------------------------------------------------------------------------
 # Helpers de construccion de mensajes
 # ---------------------------------------------------------------------------
@@ -63,7 +74,8 @@ def build_message(
 ) -> dict[str, Any]:
     """Construye un ejemplo de training en formato chat de Qwen2.5-VL.
 
-    Cada ejemplo es una conversacion de dos turnos:
+    Cada ejemplo es una conversacion de tres turnos:
+      - system: SYSTEM_PROMPT fijo que orienta al dominio robotico.
       - user: una imagen + un prompt textual.
       - assistant: la instruccion de alto nivel (ground truth).
 
@@ -77,6 +89,12 @@ def build_message(
     """
     return {
         "messages": [
+            {
+                "role": "system",
+                "content": [
+                    {"type": "text", "text": SYSTEM_PROMPT},
+                ],
+            },
             {
                 "role": "user",
                 "content": [
