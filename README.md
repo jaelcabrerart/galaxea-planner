@@ -13,10 +13,10 @@ El núcleo del proyecto es un fine-tuning con **QLoRA** de **Qwen2.5-VL-3B-Instr
 - **Materia:** Manejo de Grandes Volúmenes de Datos
 - **Universidad:** Universidad de Guadalajara - Centro Universitario de Guadalajara
 - **Equipo:**
-  - Jael Sadai Cabrera Gómez
+  - Jael Cabrera
   - Hanna Ramírez
   - Montserrat Chacón
-  - NOMBRE_DEL_COMPAÑERO
+  - Yohance Garrett
 - **Reto:** "Reto del Terabyte" — trabajo con un dataset de escala TB, join entre entidades y columna de alta cardinalidad.
 
 ---
